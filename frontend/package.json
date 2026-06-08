@@ -1,0 +1,34 @@
+{
+  "name": "financeflow-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:coverage": "vitest --coverage"
+  },
+  "dependencies": {
+    "@apollo/client": "^3.10.4",
+    "@tanstack/vue-virtual": "^3.13.28",
+    "@vue/apollo-composable": "^4.0.1",
+    "chart.js": "^4.4.3",
+    "graphql": "^16.8.1",
+    "pinia": "^2.1.7",
+    "sweetalert2": "^11.26.25",
+    "vue": "^3.4.27",
+    "vue-chartjs": "^5.3.1",
+    "vue-router": "^4.3.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.5",
+    "@vitest/coverage-v8": "^1.6.0",
+    "@vue/test-utils": "^2.4.6",
+    "prettier": "^3.8.3",
+    "typescript": "^5.4.5",
+    "vite": "^5.3.1",
+    "vitest": "^1.6.0",
+    "vue-tsc": "^2.0.21"
+  }
+}
