@@ -228,13 +228,52 @@ class Query:
         user = require_auth(info)
         db: Session = info.context["db"]
         payments = db.query(RecurringPayment).filter(RecurringPayment.user_id == user.id).all()
+
+        def compute_next_date(p) -> date:
+            """Return the true next occurrence based on today, not the stored value."""
+            today = date.today()
+            import calendar
+
+            if p.schedule == "monthly":
+                # Day of month the payment falls on
+                day = p.next_date.day
+                # Clamp to valid days in current month (e.g. 31st in a 30-day month)
+                last_day_this_month = calendar.monthrange(today.year, today.month)[1]
+                effective_day = min(day, last_day_this_month)
+                candidate = date(today.year, today.month, effective_day)
+                if candidate >= today:
+                    return candidate
+                # Already passed this month → next month
+                if today.month == 12:
+                    next_year, next_month = today.year + 1, 1
+                else:
+                    next_year, next_month = today.year, today.month + 1
+                last_day_next_month = calendar.monthrange(next_year, next_month)[1]
+                return date(next_year, next_month, min(day, last_day_next_month))
+
+            elif p.schedule == "weekly":
+                # Find the next occurrence on the same weekday
+                weekday = p.next_date.weekday()
+                days_ahead = (weekday - today.weekday()) % 7
+                if days_ahead == 0:
+                    days_ahead = 0  # today counts
+                return today + __import__('datetime').timedelta(days=days_ahead)
+
+            elif p.schedule == "yearly":
+                candidate = date(today.year, p.next_date.month, p.next_date.day)
+                if candidate >= today:
+                    return candidate
+                return date(today.year + 1, p.next_date.month, p.next_date.day)
+
+            return p.next_date  # fallback
+
         return [
             RecurringPaymentType(
                 id=p.id,
                 name=p.name,
                 amount=float(p.amount),
                 schedule=p.schedule,
-                next_date=p.next_date,
+                next_date=compute_next_date(p),
                 category=CategoryType(id=p.category.id, name=p.category.name, color=p.category.color, icon=p.category.icon) if p.category else None,
             )
             for p in payments

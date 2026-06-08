@@ -1,5 +1,5 @@
 <template>
-  <AppLayout :no-scroll="true">
+  <AppLayout :no-scroll="!isMobile">
     <div class="transactions-page">
       <header class="page-header">
         <div>
@@ -161,8 +161,35 @@
             <div class="th th-action" role="columnheader"><span class="sr-only">Actions</span></div>
           </div>
 
-          <!-- Virtual scroll container — fills remaining height, no outer page scroll -->
-          <div ref="scrollEl" class="virtual-scroll" role="table" aria-label="Transactions">
+          <!-- Mobile: plain list, no virtualisation -->
+          <div v-if="isMobile" class="mobile-list" role="table" aria-label="Transactions">
+            <div
+              v-for="txn in filteredTransactions"
+              :key="txn.id"
+              class="txn-row"
+              :class="txn.type"
+              role="row"
+            >
+              <template v-if="txn as Txn">
+                <div class="td td-date">{{ formatDate(txn.date) }}</div>
+                <div class="td td-cat">
+                  <span v-if="txn.category" class="cat-tag">
+                    <span class="cat-dot-sm" :style="{ background: txn.category.color }"></span>
+                    {{ txn.category.name }}
+                  </span>
+                </div>
+                <div class="td td-amount" :class="txn.type === 'income' ? 'income' : 'expense'">
+                  {{ txn.type === 'income' ? '+' : '-' }}${{ fmt(txn.amount) }}
+                </div>
+                <div class="td td-action">
+                  <button class="void-btn" @click="voidTransaction(txn.id)" :aria-label="`Remove transaction`">×</button>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Desktop: virtual scroll container — fills remaining height -->
+          <div v-else ref="scrollEl" class="virtual-scroll" role="table" aria-label="Transactions">
             <div :style="{ height: `${totalSize}px`, position: 'relative' }">
               <div
                 v-for="vRow in virtualRows"
@@ -235,7 +262,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch, onMounted } from 'vue'
+  import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
   import { useQuery, useMutation } from '@vue/apollo-composable'
   import { useVirtualizer } from '@tanstack/vue-virtual'
   import { useRoute } from 'vue-router'
@@ -248,6 +275,11 @@
 
   const { confirm, success, error } = useAlert()
   const { monthOptions, currentMonthYear, monthLabel } = useMonthOptions()
+
+  const isMobile = ref(window.innerWidth <= 768)
+  const onResize = () => { isMobile.value = window.innerWidth <= 768 }
+  onMounted(() => window.addEventListener('resize', onResize))
+  onUnmounted(() => window.removeEventListener('resize', onResize))
 
   const ROW_H = 52
 
@@ -663,6 +695,18 @@
   }
 
   @media (max-width: 768px) {
+    .transactions-page {
+      overflow: visible;
+      height: auto;
+    }
+    .table-section {
+      overflow: visible;
+      flex: none;
+    }
+    .mobile-list {
+      display: block;
+      overflow: visible;
+    }
     .txn-thead,
     .txn-row {
       grid-template-columns: 64px 1fr 100px 40px;
